@@ -13,5 +13,6 @@ public class AuthRequest {
 
     private String requestId;
     private String username;
+    private String email;
     private String password;
 }

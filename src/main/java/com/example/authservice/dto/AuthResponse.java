@@ -13,6 +13,7 @@ public class AuthResponse {
 
     private String requestId;
     private String username;
+    private String email;
     private boolean authenticated;
     private String message;
 }

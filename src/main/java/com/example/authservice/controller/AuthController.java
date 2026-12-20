@@ -8,11 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -28,7 +24,7 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("message", "User registered successfully"));
+                .body(Map.of("message", "Registration successful. Please verify your email using the OTP sent."));
     }
 
     @PostMapping("/login")
@@ -56,5 +52,14 @@ public class AuthController {
                         "message", "Validation failed",
                         "errors", fieldErrors
                 ));
+    }
+
+    @PostMapping("/test-email")
+    public ResponseEntity<String> testEmail(
+            @RequestParam String email) {
+
+        authService.testEmail(email);
+
+        return ResponseEntity.ok("Email sent successfully");
     }
 }

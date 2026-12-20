@@ -47,19 +47,31 @@ class AuthControllerTest {
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"testuser\",\"password\":\"password123\"}"))
+                        .content("{\"name\":\"Test User\",\"email\":\"testuser@example.com\",\"password\":\"password123\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("User registered successfully"));
+                .andExpect(jsonPath("$.message").value("Registration successful. Please verify your email using the OTP sent."));
     }
 
     @Test
-    void registerReturnsConflictForDuplicateUsername() throws Exception {
+    void registerReturnsBadRequestForInvalidPayload() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"ab\",\"email\":\"not-an-email\",\"password\":\"123\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed"))
+                .andExpect(jsonPath("$.errors.name").exists())
+                .andExpect(jsonPath("$.errors.email").exists())
+                .andExpect(jsonPath("$.errors.password").exists());
+    }
+
+    @Test
+    void registerReturnsConflictForDuplicateEmail() throws Exception {
         doThrow(new IllegalArgumentException("Username already exists"))
                 .when(authService).register(any());
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"testuser\",\"password\":\"password123\"}"))
+                        .content("{\"name\":\"Test User\",\"email\":\"testuser@example.com\",\"password\":\"password123\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Username already exists"));
     }
@@ -74,31 +86,35 @@ class AuthControllerTest {
     void loginSucceedsWithValidHttpBasicCredentials() throws Exception {
         User user = User.builder()
                 .id("1")
-                .username("testuser")
+                .name("Test User")
+                .email("testuser@example.com")
                 .password(passwordEncoder.encode("password123"))
+                .emailVerified(true)
                 .enabled(true)
                 .build();
-        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail("testuser@example.com")).thenReturn(Optional.of(user));
 
         mockMvc.perform(post("/api/auth/login")
-                        .with(httpBasic("testuser", "password123")))
+                        .with(httpBasic("testuser@example.com", "password123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Authentication successful"))
-                .andExpect(jsonPath("$.username").value("testuser"));
+                .andExpect(jsonPath("$.username").value("testuser@example.com"));
     }
 
     @Test
     void loginFailsWithInvalidHttpBasicCredentials() throws Exception {
         User user = User.builder()
                 .id("1")
-                .username("testuser")
+                .name("Test User")
+                .email("testuser@example.com")
                 .password(passwordEncoder.encode("password123"))
+                .emailVerified(true)
                 .enabled(true)
                 .build();
-        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail("testuser@example.com")).thenReturn(Optional.of(user));
 
         mockMvc.perform(post("/api/auth/login")
-                        .with(httpBasic("testuser", "wrongpass")))
+                        .with(httpBasic("testuser@example.com", "wrongpass")))
                 .andExpect(status().isUnauthorized());
     }
 }

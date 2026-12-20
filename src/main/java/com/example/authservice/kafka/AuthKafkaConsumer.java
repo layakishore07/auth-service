@@ -43,7 +43,7 @@ public class AuthKafkaConsumer {
         }
 
         try {
-            AuthResponse response = authService.authenticate(requestId, username, request.getPassword());
+            AuthResponse response = authService.authenticate(requestId, username, request.getEmail(), request.getPassword());
             authKafkaProducer.sendAuthResponse(response);
         } catch (Exception ex) {
             log.error("Error processing auth request for requestId={}: {}", requestId, ex.getMessage());
